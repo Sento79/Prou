@@ -1,0 +1,48 @@
+.product-item td {
+  vertical-align: middle;
+}
+
+.product-actions button {
+  margin-right: 0.5rem;
+  padding: 0.4em 0.8em;
+  font-size: 0.9rem;
+}
+
+.product-actions button:last-child {
+  margin-right: 0;
+}
+
+.edit-btn {
+  background-color: #5bc0de; /* Info Blue */
+  color: white;
+}
+
+.edit-btn:hover {
+  background-color: #31b0d5;
+}
+
+.delete-btn {
+  background-color: #d9534f; /* Danger Red */
+  color: white;
+}
+
+.delete-btn:hover {
+  background-color: #c9302c;
+}
+
+/* Specific adjustments for when table is in block mode on small screens */
+@media (max-width: 768px) {
+  .product-item td.product-actions {
+    display: flex;
+    justify-content: flex-end; /* Aligns buttons to the right */
+    align-items: center; /* Vertically centers buttons if they wrap */
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .product-item td.product-actions button {
+    width: auto; /* Fit content */
+    padding: 0.5em 1em; /* Standard padding */
+    font-size: 0.85rem; /* Slightly smaller font */
+  }
+}

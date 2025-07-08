@@ -1,0 +1,94 @@
+.product-form {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.product-form h2 {
+  text-align: center;
+  color: #333;
+  margin-bottom: 1.5rem;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: bold;
+  color: #555;
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-sizing: border-box; /* Important for 100% width */
+  font-size: 1rem;
+}
+
+.form-group textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem; /* Adds space between buttons */
+  margin-top: 1.5rem;
+}
+
+.submit-btn,
+.cancel-btn {
+  padding: 0.75em 1.5em;
+  font-size: 1rem;
+  font-weight: bold;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+}
+
+.submit-btn {
+  background-color: #28a745; /* Green */
+  color: white;
+}
+
+.submit-btn:hover {
+  background-color: #218838;
+  transform: translateY(-1px);
+}
+
+.cancel-btn {
+  background-color: #ffc107; /* Amber */
+  color: #333;
+}
+
+.cancel-btn:hover {
+  background-color: #e0a800;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+  .product-form {
+    padding: 1rem;
+  }
+  .form-actions {
+    flex-direction: column;
+  }
+  .submit-btn, .cancel-btn {
+    width: 100%;
+    margin-bottom: 0.5rem; /* Add space when stacked */
+  }
+  .form-actions button:last-child {
+    margin-bottom: 0;
+  }
+}
