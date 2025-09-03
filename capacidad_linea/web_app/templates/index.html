@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% block title %}Capacidad de Línea · Entrada{% endblock %}
+{% block content %}
+<div class="card">
+  <form action="{{ url_for('calculate') }}" method="post" enctype="multipart/form-data">
+    <div class="grid">
+      <div class="col-6">
+        <label>Minutos por operario en el período</label>
+        <input type="number" name="period_minutes" value="{{ default_period }}" min="1" step="1" required>
+      </div>
+      <div class="col-3">
+        <label>Operarios disponibles</label>
+        <input type="number" name="operators" value="{{ default_ops }}" min="0" step="1" required>
+      </div>
+      <div class="col-3">
+        <label>Eficiencia (0-1)</label>
+        <input type="number" name="efficiency" value="{{ default_eff }}" min="0" max="1" step="0.05" required>
+      </div>
+      <div class="col-12">
+        <label>Subir JSON (opcional)</label>
+        <input type="file" name="json_file" accept="application/json">
+      </div>
+      <div class="col-12">
+        <label>JSON (pegar/editar)</label>
+        <textarea name="json_text" placeholder="Pegue aquí su JSON de plan...">{{ sample_json }}</textarea>
+      </div>
+    </div>
+    <div class="row" style="margin-top: 12px;">
+      <button class="btn" type="submit">Calcular capacidad</button>
+      <a class="btn secondary" href="{{ url_for('index') }}">Restablecer</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
