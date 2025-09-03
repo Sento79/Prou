@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Capacidad de Línea (HTML/JS)</title>
+    <style>
+      :root { --bg:#0b1020; --card:#121a33; --muted:#7c86a7; --text:#e7ebff; --accent:#5b8cff; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; background: var(--bg); color: var(--text); }
+      a { color: var(--accent); text-decoration: none; }
+      .container { max-width: 1040px; margin: 0 auto; padding: 24px; }
+      header { display:flex; align-items:center; gap:12px; margin-bottom: 16px; }
+      header h1 { font-size: 20px; margin: 0; }
+      .card { background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 20px; }
+      .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+      .col-6 { grid-column: span 6; }
+      .col-3 { grid-column: span 3; }
+      .col-12 { grid-column: span 12; }
+      label { display:block; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+      input[type="number"], textarea { width: 100%; padding: 10px 12px; background: #0e1530; border: 1px solid #2a365f; color: var(--text); border-radius: 10px; }
+      input[type="file"] { color: var(--muted); }
+      textarea { min-height: 220px; resize: vertical; }
+      .row { display:flex; gap: 12px; align-items:center; flex-wrap: wrap; }
+      .btn { display:inline-block; background: var(--accent); color: white; padding: 10px 14px; border-radius: 10px; border: 0; cursor: pointer; font-weight: 600; }
+      .btn.secondary { background: transparent; border: 1px solid #2a365f; color: var(--text); }
+      .metrics { display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+      .metric { background: #0f1731; border: 1px solid #223059; border-radius: 12px; padding: 16px; }
+      .metric .label { color: var(--muted); font-size: 12px; }
+      .metric .value { font-size: 20px; font-weight: 700; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 10px 12px; border-bottom: 1px solid #223059; text-align: left; }
+      th { color: var(--muted); font-weight: 600; }
+      .hidden { display: none; }
+      .note { color: var(--muted); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>📈 Capacidad de Línea (HTML/JS)</h1>
+      </header>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="grid">
+          <div class="col-6">
+            <label>Minutos por operario en el período</label>
+            <input id="period_minutes" type="number" min="1" step="1" value="480">
+          </div>
+          <div class="col-3">
+            <label>Operarios disponibles</label>
+            <input id="operators" type="number" min="0" step="1" value="20">
+          </div>
+          <div class="col-3">
+            <label>Eficiencia (0-1)</label>
+            <input id="efficiency" type="number" min="0" max="1" step="0.05" value="1.0">
+          </div>
+          <div class="col-12">
+            <label>Subir JSON (opcional)</label>
+            <input id="json_file" type="file" accept="application/json">
+          </div>
+          <div class="col-12">
+            <label>JSON (plan de referencias y procesos)</label>
+            <textarea id="json_text"></textarea>
+            <div class="row" style="margin-top: 8px;">
+              <button class="btn secondary" id="btn-load-sample" type="button">Cargar plantilla</button>
+              <a class="btn secondary" id="btn-download-sample" download="plan_ejemplo.json">Descargar plantilla</a>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 12px;">
+          <button class="btn" id="btn-calc" type="button">Calcular capacidad</button>
+          <button class="btn secondary" id="btn-clear" type="button">Limpiar</button>
+          <span class="note">Los parámetros del período sobrescriben los del JSON.</span>
+        </div>
+      </div>
+
+      <div id="results" class="hidden">
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">Min-op requeridos</div>
+            <div id="m_req" class="value">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Min-op disponibles</div>
+            <div id="m_avl" class="value">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">Carga</div>
+            <div id="m_load" class="value">0%</div>
+          </div>
+          <div class="metric">
+            <div class="label">Operarios necesarios</div>
+            <div id="m_ops" class="value">0</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <h3 style="margin-top:0;">Desglose por referencia</h3>
+          <table id="table-breakdown">
+            <thead>
+              <tr>
+                <th>Referencia</th>
+                <th>Demanda (u)</th>
+                <th>Min-op/u</th>
+                <th>Min-op requeridos</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const samplePlan = {
+        period_minutes: 480,
+        operators_available: 20,
+        efficiency: 1.0,
+        references: [
+          {
+            name: "REF-100",
+            demand_units: 200,
+            processes: [
+              { name: "SMT", time_per_unit_min: 0.8, operators_required: 2 },
+              { name: "AOI", time_per_unit_min: 0.2, operators_required: 1 },
+              { name: "THT", time_per_unit_min: 1.1, operators_required: 3 },
+            ],
+          },
+          {
+            name: "REF-200",
+            demand_units: 150,
+            processes: [
+              { name: "SMT", time_per_unit_min: 0.6, operators_required: 2 },
+              { name: "Conform", time_per_unit_min: 0.4, operators_required: 1 },
+            ],
+          },
+        ],
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function loadSample() {
+        $("json_text").value = JSON.stringify(samplePlan, null, 2);
+        const blob = new Blob([JSON.stringify(samplePlan, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        $("btn-download-sample").href = url;
+      }
+
+      function readFileAsText(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsText(file, 'utf-8');
+        });
+      }
+
+      function compute(plan) {
+        const refs = Array.isArray(plan.references) ? plan.references : [];
+        let requiredTotal = 0;
+        const breakdown = refs.map(ref => {
+          const processes = Array.isArray(ref.processes) ? ref.processes : [];
+          const opMinPerUnit = processes.reduce((acc, p) => acc + (Number(p.time_per_unit_min) * Number(p.operators_required)), 0);
+          const requiredOpMin = Number(ref.demand_units) * opMinPerUnit;
+          requiredTotal += requiredOpMin;
+          return {
+            reference: String(ref.name ?? "REF"),
+            demand_units: Number(ref.demand_units) || 0,
+            op_min_per_unit: opMinPerUnit,
+            required_op_min: requiredOpMin,
+          };
+        });
+        const available = Number(plan.operators_available) * Number(plan.period_minutes) * Number(plan.efficiency);
+        const loadRatio = available > 0 ? (requiredTotal / available) : 0;
+        const denom = Number(plan.period_minutes) * Number(plan.efficiency);
+        const operatorsNeededExact = denom > 0 ? (requiredTotal / denom) : 0;
+        const operatorsGap = operatorsNeededExact - Number(plan.operators_available);
+        return { requiredTotal, available, loadRatio, operatorsNeededExact, operatorsGap, breakdown };
+      }
+
+      function render(result) {
+        $("results").classList.remove("hidden");
+        $("m_req").textContent = result.requiredTotal.toFixed(0);
+        $("m_avl").textContent = result.available.toFixed(0);
+        $("m_load").textContent = (result.loadRatio * 100).toFixed(1) + '%';
+        $("m_ops").textContent = result.operatorsNeededExact.toFixed(2);
+
+        const tbody = document.querySelector('#table-breakdown tbody');
+        tbody.innerHTML = '';
+        result.breakdown.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${item.reference}</td>
+            <td style="text-align:right;">${item.demand_units.toFixed(2)}</td>
+            <td style="text-align:right;">${item.op_min_per_unit.toFixed(4)}</td>
+            <td style="text-align:right;">${item.required_op_min.toFixed(2)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      async function onCalculate() {
+        try {
+          let dataText = $("json_text").value.trim();
+          const fileInput = $("json_file");
+          if (fileInput.files && fileInput.files[0]) {
+            dataText = await readFileAsText(fileInput.files[0]);
+          }
+          let data = {};
+          if (dataText) {
+            try {
+              data = JSON.parse(dataText);
+            } catch (e) {
+              alert('Error en JSON: ' + e);
+              return;
+            }
+          }
+          data.period_minutes = Number($("period_minutes").value || 480);
+          data.operators_available = Number($("operators").value || 0);
+          data.efficiency = Number($("efficiency").value || 1.0);
+          const result = compute(data);
+          render(result);
+        } catch (e) {
+          console.error(e);
+          alert('Error durante el cálculo. Revisa los datos.');
+        }
+      }
+
+      function onClear() {
+        $("json_file").value = '';
+        $("json_text").value = '';
+        $("results").classList.add("hidden");
+      }
+
+      // Init
+      document.addEventListener('DOMContentLoaded', () => {
+        loadSample();
+        $("btn-load-sample").addEventListener('click', loadSample);
+        $("btn-calc").addEventListener('click', onCalculate);
+        $("btn-clear").addEventListener('click', onClear);
+      });
+    </script>
+  </body>
+</html>
